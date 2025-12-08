@@ -38,6 +38,16 @@ def test_cli_imports():
     assert app is not None
 
 
+def test_cli_version_command_runs():
+    """Ensure CLI entrypoint executes without raising."""
+    from typer.testing import CliRunner
+    from cli.main import app
+
+    result = CliRunner().invoke(app, ["version"])
+    assert result.exit_code == 0
+    assert "IntelliDoc v" in result.stdout
+
+
 def test_api_imports():
     """Test that API can be imported."""
     from api.app import app

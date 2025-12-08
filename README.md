@@ -1,327 +1,68 @@
 # IntelliDoc
 
-> **Multi-Model AI Documentation Generator**
+> **Early-stage multi-model documentation toolkit (prototype)**
 
-IntelliDoc leverages multiple AI models working in collaboration to automatically generate high-quality, comprehensive code documentation. Rather than relying on a single AI model, IntelliDoc orchestrates multiple models (GPT-4, Claude, and more) to combine their unique strengths and produce superior documentation.
+This repository currently provides a lightweight skeleton for IntelliDoc. It focuses on keeping the CLI, API, and package importable while the full multi-model orchestration is designed. The goal is to enable incremental development with a stable developer experience.
 
-## 🌟 Key Features
+## Status
 
-- **Multi-Model Collaboration** - Multiple AI models work together, each contributing their strengths
-- **Four Collaboration Strategies** - Choose how models work together:
-  - **Consensus**: Models generate independently, outputs are intelligently merged
-  - **Specialization**: Different models handle different aspects (overview, technical details, examples)
-  - **Review**: One model generates, others review and improve
-  - **Voting**: Models generate independently, best output is selected
-- **Multi-Language Support** - Python, JavaScript, TypeScript, Java, C++, Go, Rust, and more
-- **Intelligent Code Parsing** - Uses tree-sitter for accurate code analysis
-- **CLI & API** - Use via command line or integrate into your applications
-- **Git Integration** - Automatically update documentation on code changes
-- **Extensible Architecture** - Easy to add new models or customize behavior
+- ✅ Package installs and imports (`intellidoc`, `intellidoc.core`, `intellidoc.cli`)
+- ✅ Minimal CLI commands (`init`, `info`, `generate`, `version`) wired to stubbed logic
+- ✅ Basic API surface (FastAPI app + routers) using placeholder orchestration
+- ✅ Smoke and unit tests covering language detection, parsing, and CLI execution
+- ⚠️ Real AI calls, advanced strategies, and tree-sitter parsing are **not implemented yet**
 
-## 🚀 Quick Start
-
-### Installation
+## Quick Start
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/IntelliDoc.git
 cd IntelliDoc
 
-# Install dependencies
+# Install lightweight dependencies
 pip install -e .
-
-# Or install from requirements.txt
-pip install -r requirements.txt
 ```
 
-### Configuration
-
-1. Initialize IntelliDoc in your project:
+Generate a starter configuration (writes `.intellidoc.yml`):
 
 ```bash
 intellidoc init
 ```
 
-2. Set your API keys:
+Run a simple generation against a Python file (uses stubbed output):
 
 ```bash
-export OPENAI_API_KEY="your-openai-key"
-export ANTHROPIC_API_KEY="your-anthropic-key"
+intellidoc generate path/to/file.py
 ```
 
-Or create a `.env` file (copy from `.env.template`):
+## Configuration
 
-```bash
-cp .env.template .env
-# Edit .env with your API keys
-```
-
-3. Customize settings in `.intellidoc.yml`:
+Configuration is read from `.intellidoc.yml` when present. A minimal example:
 
 ```yaml
-# Multi-model configuration
-openai:
-  enabled: true
-  model: gpt-4
-  temperature: 0.7
-
-anthropic:
-  enabled: true
-  model: claude-3-5-sonnet-20241022
-  temperature: 0.7
-
-# Collaboration strategy
-strategy: consensus  # consensus, specialization, review, or voting
+strategy: consensus
+verbose: false
+models:
+  openai:
+    model: gpt-4o-mini
+    api_key: ${OPENAI_API_KEY}
+  anthropic:
+    model: claude-3-5-sonnet-20241022
+    api_key: ${ANTHROPIC_API_KEY}
 ```
 
-### Usage
+API keys are optional for local development; the current orchestrator will operate with placeholders. Avoid committing secrets—use environment variables instead.
 
-#### Command Line
+## Development
 
-Generate documentation for a single file:
+- Run tests: `pytest`
+- CLI entrypoint: `intellidoc.cli:main`
+- API app: `uvicorn api.app:app --reload`
 
-```bash
-intellidoc generate path/to/your/code.py
-```
+## Roadmap (short term)
 
-Save output to a file:
+1. Flesh out real model provider integrations and request plumbing.
+2. Implement collaboration strategies beyond stubbed responses.
+3. Restore multi-language parsing with tree-sitter once orchestration is stable.
+4. Expand integration tests that exercise real provider calls behind feature flags.
 
-```bash
-intellidoc generate path/to/your/code.py --output docs/code_doc.md
-```
-
-Use a specific collaboration strategy:
-
-```bash
-intellidoc generate path/to/your/code.py --strategy specialization
-```
-
-Show available models and configuration:
-
-```bash
-intellidoc info
-```
-
-#### API Server
-
-Start the API server:
-
-```bash
-uvicorn api.app:app --reload
-```
-
-Generate documentation via API:
-
-```bash
-curl -X POST "http://localhost:8000/docs/generate" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "code": "def hello(name):\n    return f\"Hello, {name}!\"",
-    "language": "python"
-  }'
-```
-
-View API documentation at: http://localhost:8000/docs
-
-## 🧠 Multi-Model Collaboration Explained
-
-IntelliDoc's key innovation is **multi-model collaboration**. Instead of relying on a single AI model, multiple models work together to generate better documentation.
-
-### Why Multi-Model?
-
-Different AI models have different strengths:
-- **GPT-4**: Excellent at high-level explanations and natural language
-- **Claude**: Strong at technical accuracy and code analysis
-- **Local models**: Privacy-preserving, customizable for domain-specific needs
-
-By combining models, IntelliDoc produces documentation that is:
-- More accurate (models cross-validate each other)
-- More comprehensive (different perspectives are included)
-- More reliable (reduced hallucination through consensus)
-
-### Collaboration Strategies
-
-#### 1. Consensus Strategy (Default)
-All models generate documentation independently, then their outputs are intelligently merged to create a comprehensive result that incorporates the best aspects of each.
-
-**Best for**: General documentation where you want comprehensive coverage
-
-#### 2. Specialization Strategy
-Different models are assigned specific tasks:
-- Model 1: High-level overview and architecture
-- Model 2: Technical implementation details
-- Model 3: Usage examples and best practices
-
-**Best for**: Complex code requiring different types of documentation
-
-#### 3. Review Strategy
-A primary model generates initial documentation, then other models review and suggest improvements.
-
-**Best for**: When you have a preferred primary model but want quality assurance
-
-#### 4. Voting Strategy
-All models generate documentation independently, then the best output is selected based on multiple quality criteria.
-
-**Best for**: Simple code where you want the single best explanation
-
-## 📚 Architecture
-
-```
-intellidoc/
-├── core/
-│   ├── models.py         # Model provider abstraction (OpenAI, Anthropic, local)
-│   ├── orchestrator.py   # Multi-model coordination and collaboration
-│   ├── parser.py         # Code parsing with tree-sitter
-│   └── config.py         # Configuration management
-├── cli/
-│   └── main.py          # Command-line interface
-├── api/
-│   ├── app.py           # FastAPI application
-│   └── routers/
-│       └── docs.py      # API endpoints
-└── tests/               # Comprehensive test suite
-```
-
-## 🔧 Advanced Usage
-
-### Custom Model Configuration
-
-Add custom models or adjust parameters in `.intellidoc.yml`:
-
-```yaml
-openai:
-  model: gpt-4-turbo-preview
-  temperature: 0.5
-  max_tokens: 3000
-
-anthropic:
-  model: claude-3-opus-20240229
-  temperature: 0.8
-  max_tokens: 2500
-```
-
-### Programmatic Usage
-
-Use IntelliDoc in your Python code:
-
-```python
-from intellidoc.core import (
-    MultiModelOrchestrator,
-    DocumentationTask,
-    ModelConfig,
-    ModelProvider,
-    CollaborationStrategy
-)
-
-# Configure models
-configs = [
-    ModelConfig(provider=ModelProvider.OPENAI, model_name="gpt-4"),
-    ModelConfig(provider=ModelProvider.ANTHROPIC, model_name="claude-3-5-sonnet-20241022")
-]
-
-# Create orchestrator
-orchestrator = MultiModelOrchestrator(
-    configs,
-    strategy=CollaborationStrategy.CONSENSUS
-)
-
-# Generate documentation
-task = DocumentationTask(
-    code="def factorial(n): return 1 if n <= 1 else n * factorial(n-1)",
-    language="python"
-)
-
-result = await orchestrator.generate_documentation(task)
-print(result.final_documentation)
-print(f"Confidence: {result.confidence_score:.2%}")
-```
-
-### Batch Processing
-
-Process multiple files:
-
-```python
-import asyncio
-from pathlib import Path
-
-async def document_directory(path: str):
-    files = Path(path).rglob("*.py")
-    tasks = [
-        orchestrator.generate_documentation(
-            DocumentationTask(code=f.read_text(), language="python")
-        )
-        for f in files
-    ]
-    return await asyncio.gather(*tasks)
-```
-
-## 🧪 Testing
-
-Run the test suite:
-
-```bash
-# Run all tests
-pytest
-
-# Run with coverage
-pytest --cov=intellidoc --cov-report=html
-
-# Run only smoke tests
-pytest tests/test_smoke.py
-
-# Run integration tests (requires API keys)
-pytest -m integration
-```
-
-## 🛣️ Roadmap
-
-- [x] **Phase 1**: Core multi-model architecture
-- [x] **Phase 2**: CLI and API implementation
-- [ ] **Phase 3**: Web UI for documentation management
-- [ ] **Phase 4**: Git integration and CI/CD workflows
-- [ ] **Phase 5**: Local model support (Llama, CodeLlama)
-- [ ] **Phase 6**: Fine-tuning and domain adaptation
-- [ ] **Phase 7**: Multi-language AST analysis improvements
-- [ ] **Phase 8**: Documentation quality metrics and validation
-
-## 🤝 Contributing
-
-We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
-Key areas for contribution:
-- Adding support for more programming languages
-- Implementing new collaboration strategies
-- Adding support for additional AI models
-- Improving code parsing and analysis
-- Writing tests and documentation
-
-## 📖 Research Background
-
-IntelliDoc is inspired by research in multi-agent AI systems and collaborative problem-solving. The multi-model approach is based on the principle that diverse perspectives lead to better solutions - similar to how human teams with complementary expertise outperform individuals.
-
-**Key Concepts**:
-- **Ensemble Methods**: Combining multiple models for improved accuracy
-- **Consensus Building**: Synthesizing diverse outputs into coherent results
-- **Specialization**: Leveraging model-specific strengths
-- **Cross-Validation**: Models verify each other's outputs
-
-## 📄 License
-
-IntelliDoc is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for details.
-
-## 🙏 Acknowledgments
-
-- Anthropic for Claude API
-- OpenAI for GPT models
-- Tree-sitter project for parsing infrastructure
-- The open-source community
-
-## 📞 Support
-
-- **Issues**: [GitHub Issues](https://github.com/yourusername/IntelliDoc/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/yourusername/IntelliDoc/discussions)
-- **Email**: your-email@example.com
-
----
-
-**Made with ❤️ for developers who value great documentation**
+See `PROJECT_PLAN.md` for a detailed phase-by-phase view.
