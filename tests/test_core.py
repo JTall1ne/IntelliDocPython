@@ -111,6 +111,25 @@ class TestDocumentationTask:
         assert task.doc_type == "general"
 
 
+def test_orchestrator_stub_response():
+    """Ensure the orchestrator returns a minimal documentation response."""
+    import asyncio
+    from intellidoc.core import DocumentationTask, ModelConfig, ModelProvider, MultiModelOrchestrator
+
+    orchestrator = MultiModelOrchestrator(
+        [ModelConfig(provider=ModelProvider.OPENAI, model_name="stub")]
+    )
+    result = asyncio.run(
+        orchestrator.generate_documentation(
+            DocumentationTask(code="def demo():\n    pass", language="python", context="Demo context")
+        )
+    )
+
+    assert "Demo context" in result.final_documentation
+    assert result.confidence_score > 0
+    assert result.strategy_used is not None
+
+
 class TestCollaborationStrategy:
     """Test collaboration strategies."""
 
@@ -123,18 +142,27 @@ class TestCollaborationStrategy:
 
 # Integration tests (require API keys, marked for optional execution)
 @pytest.mark.integration
-@pytest.mark.asyncio
-async def test_orchestrator_initialization():
+def test_orchestrator_initialization():
     """Test orchestrator can be initialized (requires valid config)."""
+    import asyncio
     from intellidoc.core import load_config, MultiModelOrchestrator
-    
-    try:
-        config = load_config()
-        if config.models:
-            orchestrator = MultiModelOrchestrator(config.models)
-            assert len(orchestrator.providers) > 0
-    except Exception:
-        pytest.skip("No valid API configuration found")
+
+    config = load_config()
+    if not config.models:
+        pytest.skip("No models configured; skipping integration orchestration test")
+
+    missing_keys = [m for m in config.models if not m.api_key or str(m.api_key).startswith("${")]
+    if missing_keys:
+        pytest.skip("API keys not provided for configured models")
+
+    orchestrator = MultiModelOrchestrator(config.models)
+    assert len(orchestrator.providers) > 0
+    # ensure the async API is callable even if we do not verify provider output here
+    asyncio.run(
+        orchestrator.generate_documentation(
+            DocumentationTask(code="pass", language="python", context="Smoke")
+        )
+    )
 
 
 if __name__ == "__main__":
